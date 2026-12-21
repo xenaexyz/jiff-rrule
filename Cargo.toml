@@ -1,0 +1,37 @@
+[package]
+name = "jiff-rrule"
+version = "0.1.0"
+authors = ["xenaexyz"]
+edition = "2024"
+rust-version = "1.88"
+description = "Fast RFC 5545 recurrence rules and civil-calendar utilities built on jiff"
+license = "MIT"
+keywords = ["date", "time", "jiff", "rrule", "rfc5545"]
+categories = ["date-and-time", "parser-implementations"]
+readme = "README.md"
+exclude = ["benchmarks/**"]
+homepage = "https://github.com/xenaexyz/jiff-rrule"
+repository = "https://github.com/xenaexyz/jiff-rrule"
+documentation = "https://docs.rs/jiff-rrule"
+
+[features]
+default = ["tz", "serde", "calendar-ui"]
+# Enables full system + bundled IANA TZDB lookups via jiff.
+tz = ["jiff/tz-system", "jiff/tzdb-bundle-platform"]
+# Enables optional serde Serialize/Deserialize derives on RRule, RRuleSet, jiff, and interval types.
+serde = ["dep:serde", "jiff/serde"]
+# Enables calendar UI helpers (month grid, display names, overlap interval packing).
+calendar-ui = []
+# Enables obsolete RFC 2445 EXRULE exclusion rules in RRuleSet.
+exrule = []
+
+[dependencies]
+jiff = { version = "1.1.0", default-features = false, features = ["std", "alloc", "perf-inline"] }
+serde = { version = "1", features = ["derive"], optional = true }
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[package.metadata.docs.rs]
+all-features = true
