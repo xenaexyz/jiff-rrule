@@ -53,13 +53,15 @@ impl RRule {
             }
         }
 
-        let far_end = Timestamp::MAX;
-        let max_end = match until_ts {
-            Some(u) if u > far_end => u.checked_add(1.second()).unwrap_or(u),
-            _ => far_end,
-        };
-        let items =
-            self.expand_with_skip(dt_start, dt_start.timestamp(), max_end, index, 1, false, None)?;
+        let items = self.expand_with_skip(
+            dt_start,
+            dt_start.timestamp(),
+            Timestamp::MAX,
+            index,
+            1,
+            false,
+            None,
+        )?;
         Ok(items.into_iter().next())
     }
 
@@ -119,17 +121,10 @@ impl RRule {
         index: usize,
         excluded: &BTreeSet<Timestamp>,
     ) -> Result<Option<ZonedDateTime>, RRuleError> {
-        let tz = dt_start.time_zone();
-        let until_ts = self.resolve_until(tz)?;
-        let far_end = Timestamp::MAX;
-        let max_end = match until_ts {
-            Some(u) if u > far_end => u.checked_add(1.second()).unwrap_or(u),
-            _ => far_end,
-        };
         let items = self.expand_with_skip(
             dt_start,
             dt_start.timestamp(),
-            max_end,
+            Timestamp::MAX,
             index,
             1,
             false,
@@ -186,7 +181,10 @@ impl RRule {
         self.expand_with_skip(dt_start, range_start, range_end, 0, limit, false, None)
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "Internal expansion kernel takes explicit bounds, skip/limit, last-only flag, and optional exclusion set without allocating an options struct."
+    )]
     fn expand_with_skip(
         &self,
         dt_start: &ZonedDateTime,

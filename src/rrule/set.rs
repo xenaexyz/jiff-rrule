@@ -29,10 +29,19 @@ impl RRuleSet {
         if range_end <= range_start {
             return Err(RRuleError::InvalidRange);
         }
+        if limit == 0 {
+            return Ok(Vec::new());
+        }
         let tz = dt_start.time_zone();
         // Only materialize EXDATEs inside the queried window so historical exclusions
         // do not inflate memory or force every rule to over-expand.
-        #[cfg_attr(not(feature = "exrule"), allow(unused_mut))]
+        #[cfg_attr(
+            not(feature = "exrule"),
+            expect(
+                unused_mut,
+                reason = "exrule feature inserts expanded exclusion timestamps into this set."
+            )
+        )]
         let mut excluded: BTreeSet<Timestamp> = self
             .exdates
             .iter()
@@ -171,7 +180,13 @@ impl RRuleSet {
                 return Ok(None);
             };
             let ts = candidate.timestamp();
-            #[cfg_attr(not(feature = "exrule"), allow(unused_mut))]
+            #[cfg_attr(
+                not(feature = "exrule"),
+                expect(
+                    unused_mut,
+                    reason = "exrule feature updates is_excluded when matching exclusion rules."
+                )
+            )]
             let mut is_excluded = self.exdates.contains(&ts);
             #[cfg(feature = "exrule")]
             if !is_excluded {
@@ -202,14 +217,32 @@ impl RRuleSet {
         inclusive: bool,
     ) -> Result<Option<ZonedDateTime>, RRuleError> {
         let tz = dt_start.time_zone();
-        #[cfg_attr(not(feature = "exrule"), allow(unused_mut))]
+        #[cfg_attr(
+            not(feature = "exrule"),
+            expect(
+                unused_mut,
+                reason = "exrule feature steps cursor_before backward when an exrule matches."
+            )
+        )]
         let mut cursor_before = before;
-        #[cfg_attr(not(feature = "exrule"), allow(unused_mut))]
+        #[cfg_attr(
+            not(feature = "exrule"),
+            expect(
+                unused_mut,
+                reason = "exrule feature switches cursor_inclusive to false when stepping backward."
+            )
+        )]
         let mut cursor_inclusive = inclusive;
         let exdates: BTreeSet<Timestamp> = self.exdates.iter().copied().collect();
         let ex_ref = (!exdates.is_empty()).then_some(&exdates);
 
-        #[cfg_attr(not(feature = "exrule"), allow(clippy::never_loop))]
+        #[cfg_attr(
+            not(feature = "exrule"),
+            expect(
+                clippy::never_loop,
+                reason = "Loop repeats only when the exrule feature skips an excluded candidate."
+            )
+        )]
         loop {
             let range_end = if cursor_inclusive {
                 match cursor_before.checked_add(1.nanosecond()) {
